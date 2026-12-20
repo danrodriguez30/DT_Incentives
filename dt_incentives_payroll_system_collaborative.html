@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DT Incentives & Payroll System (Collaborative)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            800: '#0c4a6e',
+                            900: '#0f172a',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; color: black !important; }
+            .shadow-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+            .page-break { page-break-after: always; }
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 no-print"></div>
+
+    <!-- Navigation Header -->
+    <header class="bg-brand-900 text-white shadow-md sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-2">
+                <!-- System Title / Logo -->
+                <div class="flex items-center space-x-3 min-w-0">
+                    <div class="bg-brand-500 text-white p-2 rounded-lg shadow shrink-0">
+                        <i class="fa-solid fa-truck-fast text-xl"></i>
+                    </div>
+                    <div class="truncate">
+                        <h1 class="text-base sm:text-lg font-bold tracking-wide leading-tight truncate">DT Incentives & Payroll</h1>
+                        <p class="text-[11px] text-brand-100 hidden sm:block truncate">Collaborative Driver Transportation & Payroll System</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="hidden xl:flex space-x-1">
+                    <button onclick="switchTab('nav1')" id="tab-nav1" class="nav-btn px-3 py-2 rounded-md text-xs font-semibold transition-colors flex items-center space-x-1.5 bg-brand-700 text-white shadow">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>1. Payroll</span>
+                    </button>
+                    <button onclick="switchTab('nav2')" id="tab-nav2" class="nav-btn px-3 py-2 rounded-md text-xs font-semibold transition-colors flex items-center space-x-1.5 text-slate-300 hover:bg-brand-800 hover:text-white">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                        <span>2. Summary</span>
+                    </button>
+                    <button onclick="switchTab('nav3')" id="tab-nav3" class="nav-btn px-3 py-2 rounded-md text-xs font-semibold transition-colors flex items-center space-x-1.5 text-slate-300 hover:bg-brand-800 hover:text-white">
+                        <i class="fa-solid fa-id-card"></i>
+                        <span>3. Master Data</span>
+                    </button>
+                    <button onclick="switchTab('nav4')" id="tab-nav4" class="nav-btn px-3 py-2 rounded-md text-xs font-semibold transition-colors flex items-center space-x-1.5 text-slate-300 hover:bg-brand-800 hover:text-white">
+                        <i class="fa-solid fa-box-archive"></i>
+                        <span>4. History</span>
+                    </button>
+                </nav>
+
+                <!-- Collaboration Controls -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <!-- Connection Pill -->
+                    <button onclick="openCloudModal()" id="conn-status-pill" class="px-2.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition" title="Configure Firebase Cloud Sync">
+                        <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+                        <span id="conn-label">Offline Demo</span>
+                    </button>
+
+                    <!-- Member / Role Switcher -->
+                    <button onclick="openMemberModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-800 hover:bg-brand-700 text-white border border-brand-700 flex items-center gap-1.5 transition" title="Switch Team Member / Role">
+                        <i class="fa-solid fa-user-shield text-brand-300"></i>
+                        <span id="hdr-member-name" class="hidden sm:inline max-w-[110px] truncate">Staff</span>
+                        <span id="hdr-member-role" class="px-1.5 py-0.5 rounded bg-brand-900/80 text-[10px] text-emerald-300 uppercase">Encoder</span>
+                    </button>
+
+                    <!-- Audit Drawer Button -->
+                    <button onclick="toggleAuditDrawer()" class="p-2 rounded-lg bg-brand-800 hover:bg-brand-700 text-slate-200 border border-brand-700 transition relative" title="Team Audit Log">
+                        <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+                    </button>
+
+                    <!-- Mobile / Tablet Menu Button -->
+                    <button onclick="toggleMobileMenu()" class="xl:hidden text-slate-300 hover:text-white focus:outline-none p-2">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile / Tablet Navigation Menu -->
+        <div id="mobile-menu" class="hidden xl:hidden bg-brand-800 px-3 pt-2 pb-3 space-y-1 border-t border-brand-700">
+            <button onclick="switchTab('nav1')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-white bg-brand-700 flex items-center space-x-2">
+                <i class="fa-solid fa-calculator w-6"></i><span>1. Payroll Processing</span>
+            </button>
+            <button onclick="switchTab('nav2')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-brand-700 hover:text-white flex items-center space-x-2">
+                <i class="fa-solid fa-file-invoice-dollar w-6"></i><span>2. Summary & Reports</span>
+            </button>
+            <button onclick="switchTab('nav3')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-brand-700 hover:text-white flex items-center space-x-2">
+                <i class="fa-solid fa-id-card w-6"></i><span>3. Master Data</span>
+            </button>
+            <button onclick="switchTab('nav4')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-brand-700 hover:text-white flex items-center space-x-2">
+                <i class="fa-solid fa-box-archive w-6"></i><span>4. Payroll History</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Presence / Workspace Strip -->
+    <div class="bg-white border-b border-slate-200 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-slate-500 flex items-center gap-1.5">
+                    <i class="fa-solid fa-users text-emerald-600"></i> Active Workspace:
+                </span>
+                <div id="presence-pills" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="exportJsonBackup()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded border border-slate-300 font-medium flex items-center gap-1 transition">
+                    <i class="fa-solid fa-download"></i> Export JSON
+                </button>
+                <label class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded border border-slate-300 font-medium flex items-center gap-1 transition cursor-pointer">
+                    <i class="fa-solid fa-upload"></i> Import JSON
+                    <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- NAVIGATION 1: PAYROLL PROCESSING / INPUT -->
+        <section id="sec-nav1" class="tab-content block space-y-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator text-brand-600"></i> Payroll Entry & Processing
+                        </h2>
+                        <p class="text-xs text-slate-500">Input daily hours, driver incentives, and deductions for real-time collaborative payroll calculations.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="role-readonly-banner-nav1" class="hidden px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
+                            <i class="fa-solid fa-eye mr-1"></i> Read-Only Role (Reviewer/Auditor)
+                        </span>
+                        <button type="button" onclick="resetPayrollForm()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+                            <i class="fa-solid fa-rotate"></i> Clear Form
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Edit Lock Banner -->
+                <div id="driver-lock-banner" class="hidden mt-4 p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-lock text-amber-600"></i>
+                        <span id="driver-lock-text">Currently being edited by teammate.</span>
+                    </div>
+                    <button type="button" onclick="forceTakeLock()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded font-semibold">
+                        Take Over Lock
+                    </button>
+                </div>
+
+                <!-- Driver Search & Auto-Populate -->
+                <div class="mt-4 bg-brand-50/60 rounded-lg p-4 border border-brand-100">
+                    <h3 class="text-xs font-bold text-brand-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-user-check"></i> Driver Selection (Auto-Suggest)
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
+                        <div class="relative">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Search Last Name *</label>
+                            <input type="text" id="p-search-lastname" autocomplete="off" oninput="handleDriverSuggest(this.value)" placeholder="Type driver's last name..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
+                            <div id="driver-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg z-20 max-h-48 overflow-y-auto"></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">First Name</label>
+                            <input type="text" id="p-firstname" readonly class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-300 rounded-md text-slate-600 cursor-not-allowed font-medium">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">DT No.</label>
+                            <input type="text" id="p-dtno" readonly class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-300 rounded-md text-slate-600 cursor-not-allowed font-medium">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Daily Rate (₱)</label>
+                            <input type="number" id="p-rate" readonly class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-300 rounded-md text-slate-600 cursor-not-allowed font-bold text-brand-700">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION A: Basic Pay Breakdown -->
+                <div class="mt-6 border border-slate-200 rounded-lg p-4 bg-slate-50">
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center justify-between">
+                        <span><i class="fa-solid fa-coins text-amber-500 mr-2"></i>Section A: Basic Pay Breakdown</span>
+                        <span class="text-xs font-semibold text-slate-500 uppercase">Subtotal</span>
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">No. of Days Duty</label>
+                            <input type="number" id="bp-days" value="0" min="0" step="0.5" oninput="calculatePayroll()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-brand-500 focus:border-brand-500">
+                            <span class="text-[10px] text-slate-500 mt-1 block">Pay = Days × Rate</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Overtime (Hours)</label>
+                            <input type="number" id="bp-ot" value="0" min="0" step="0.5" oninput="calculatePayroll()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-brand-500 focus:border-brand-500">
+                            <span class="text-[10px] text-slate-500 mt-1 block">(Rate / 8) × 1.25 × OT</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Sunday Pay (Days)</label>
+                            <input type="number" id="bp-sunday" value="0" min="0" step="0.5" oninput="calculatePayroll()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-brand-500 focus:border-brand-500">
+                            <span class="text-[10px] text-slate-500 mt-1 block">Rate × 30% × Sun Duty</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Others (₱)</label>
+                            <input type="number" id="bp-others" value="0" min="0" step="1" oninput="calculatePayroll()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-brand-500 focus:border-brand-500">
+                            <span class="text-[10px] text-slate-500 mt-1 block">Direct Additional Amount</span>
+                        </div>
+                        <div class="bg-amber-100/70 p-2.5 rounded-md border border-amber-200">
+                            <span class="block text-[11px] font-bold text-amber-900 uppercase">Basic Pay Total</span>
+                            <span id="txt-basic-pay-total" class="text-lg font-extrabold text-amber-900">₱ 0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION B: Incentives Breakdown (Lines 1 to 7) -->
+                <div class="mt-6 border border-slate-200 rounded-lg p-4 bg-white">
+                    <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-3 gap-2">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">
+                            <i class="fa-solid fa-route text-emerald-600 mr-2"></i>Section B: Incentives Grid (Lines 1–7)
+                        </h3>
+                        <span class="text-xs text-slate-500 italic">Prorated Pay = (Line Km / Total Km) × Basic Pay</span>
+                    </div>
+
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left text-xs border-collapse min-w-[700px]">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                    <th class="p-2 w-10 text-center">#</th>
+                                    <th class="p-2 min-w-[180px]">Project Code / Others</th>
+                                    <th class="p-2 w-28">Km</th>
+                                    <th class="p-2 w-24">Rate Multiplier</th>
+                                    <th class="p-2 w-32">Incentive Pay</th>
+                                    <th class="p-2 w-32">Prorated Pay</th>
+                                    <th class="p-2 w-36 text-right">Total Amount per Project</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inc-grid-body" class="divide-y divide-slate-200"></tbody>
+                            <tfoot>
+                                <tr class="bg-emerald-50/70 font-bold border-t-2 border-slate-300 text-slate-800">
+                                    <td colspan="2" class="p-2 text-right">OVERALL TOTALS:</td>
+                                    <td class="p-2 text-emerald-800"><span id="txt-total-km">0</span> Km</td>
+                                    <td class="p-2">--</td>
+                                    <td class="p-2"><span id="txt-total-inc-pay">₱ 0.00</span></td>
+                                    <td class="p-2"><span id="txt-total-prorated-pay">₱ 0.00</span></td>
+                                    <td class="p-2 text-right text-sm text-emerald-900 font-extrabold"><span id="txt-gross-pay">₱ 0.00</span></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SECTION C: Deductions & Net Pay -->
+                <div class="mt-6 border border-slate-200 rounded-lg p-4 bg-red-50/30">
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3">
+                        <i class="fa-solid fa-hand-holding-dollar text-red-600 mr-2"></i>Section C: Deductions & Final Net Pay
+                    </h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">SSS (₱)</label>
+                            <input type="number" id="ded-sss" value="0" min="0" oninput="calculatePayroll()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-red-500 focus:border-red-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">PhilHealth (₱)</label>
+                            <input type="number" id="ded-philhealth" value="0" min="0" oninput="calculatePayroll()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-red-500 focus:border-red-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pag-IBIG (₱)</label>
+                            <input type="number" id="ded-pagibig" value="0" min="0" oninput="calculatePayroll()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-red-500 focus:border-red-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mutual Fund (₱)</label>
+                            <input type="number" id="ded-mutual" value="0" min="0" oninput="calculatePayroll()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-red-500 focus:border-red-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Grocery (₱)</label>
+                            <input type="number" id="ded-grocery" value="0" min="0" oninput="calculatePayroll()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-red-500 focus:border-red-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cash Advance (₱)</label>
+                            <input type="number" id="ded-ca" value="0" min="0" oninput="calculatePayroll()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-red-500 focus:border-red-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Others (₱)</label>
+                            <input type="number" id="ded-others" value="0" min="0" oninput="calculatePayroll()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-red-500 focus:border-red-500">
+                        </div>
+                    </div>
+
+                    <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Custom Other Deduction Description (Optional)</label>
+                            <input type="text" id="ded-others-desc" placeholder="e.g. Uniform / Damages" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded">
+                        </div>
+                        <div class="bg-red-100/60 p-2.5 rounded border border-red-200 flex justify-between items-center">
+                            <span class="text-xs font-bold text-red-900">Total Deductions:</span>
+                            <span id="txt-total-deductions" class="text-base font-extrabold text-red-900">₱ 0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Bar & Save Button -->
+                <div class="mt-6 bg-brand-900 text-white rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-4 shadow-lg">
+                    <div class="flex flex-wrap items-center gap-6">
+                        <div>
+                            <span class="block text-[11px] uppercase tracking-wider text-brand-100 font-medium">Gross Pay</span>
+                            <span id="txt-bar-gross" class="text-lg font-bold text-emerald-300">₱ 0.00</span>
+                        </div>
+                        <div class="h-8 w-px bg-brand-700 hidden sm:block"></div>
+                        <div>
+                            <span class="block text-[11px] uppercase tracking-wider text-brand-100 font-medium">Total Deductions</span>
+                            <span id="txt-bar-ded" class="text-lg font-bold text-red-300">₱ 0.00</span>
+                        </div>
+                        <div class="h-8 w-px bg-brand-700 hidden sm:block"></div>
+                        <div>
+                            <span class="block text-[11px] uppercase tracking-wider text-brand-100 font-medium">Final Net Pay</span>
+                            <span id="txt-bar-net" class="text-2xl font-black text-amber-300">₱ 0.00</span>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-save-payroll" onclick="savePayrollEntry()" class="w-full md:w-auto px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-lg shadow-md transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-floppy-disk text-base"></i> Save Payroll Entry
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- NAVIGATION 2: SUMMARY & PAYROLL REPORTS -->
+        <section id="sec-nav2" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200 no-print">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-file-invoice-dollar text-brand-600"></i> Summary & Payroll Batch Report
+                        </h2>
+                        <p class="text-xs text-slate-500">Review synced batch summaries for drivers and aggregated charges per project code.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="window.print()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-print"></i> Print Report
+                        </button>
+                        <button id="btn-post-history" onclick="postBatchToHistory()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-box-archive"></i> Save File / Post to History
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Printable Report Header -->
+                <div class="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                    <div class="text-center mb-4">
+                        <h1 class="text-2xl font-black text-slate-900 uppercase tracking-wide">DT INCENTIVES & PAYROLL REPORT</h1>
+                        <p class="text-xs text-slate-600">Consolidated Driver Payroll Summary & Project Expense Allocation</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                        <div class="flex flex-col">
+                            <label class="font-bold text-slate-700 mb-1">Cut-off Period From - To:</label>
+                            <div class="flex items-center gap-2 no-print">
+                                <input type="date" id="report-date-from" onchange="syncReportMeta()" class="border px-2 py-1 rounded w-full">
+                                <span>to</span>
+                                <input type="date" id="report-date-to" onchange="syncReportMeta()" class="border px-2 py-1 rounded w-full">
+                            </div>
+                            <span id="print-cutoff-period" class="print-only hidden font-semibold text-slate-800">--</span>
+                        </div>
+
+                        <div>
+                            <label class="font-bold text-slate-700 mb-1">Location Area:</label>
+                            <input type="text" id="report-location" value="Main Depot / Central District" onchange="syncReportMeta()" class="border px-2 py-1 rounded w-full no-print">
+                            <span id="print-location-area" class="print-only hidden font-semibold text-slate-800">Main Depot</span>
+                        </div>
+
+                        <div>
+                            <label class="font-bold text-slate-700 mb-1">Date Created:</label>
+                            <input type="date" id="report-date-created" onchange="syncReportMeta()" class="border px-2 py-1 rounded w-full no-print">
+                            <span id="print-date-created" class="print-only hidden font-semibold text-slate-800">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- First Summary Table: Driver Payroll Summary -->
+                <div class="mt-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-users text-brand-600"></i> 1. Driver Payroll Summary (Alphabetical Order)
+                        </h3>
+                        <span class="text-xs text-slate-500 font-medium">Sorted by Last Name</span>
+                    </div>
+
+                    <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-lg">
+                        <table class="w-full text-left text-xs border-collapse min-w-[800px]">
+                            <thead>
+                                <tr class="bg-brand-900 text-white">
+                                    <th class="p-2.5">Driver Name</th>
+                                    <th class="p-2.5">DT No.</th>
+                                    <th class="p-2.5 text-right">Gross Amount</th>
+                                    <th class="p-2.5 text-center bg-brand-800" colspan="5">Deductions Breakdown</th>
+                                    <th class="p-2.5 text-right">Total Ded.</th>
+                                    <th class="p-2.5 text-right">Net Pay</th>
+                                    <th class="p-2.5 text-center no-print">Actions</th>
+                                </tr>
+                                <tr class="bg-brand-800 text-brand-100 text-[10px]">
+                                    <th></th>
+                                    <th></th>
+                                    <th></th>
+                                    <th class="p-1 text-center">Mandatory</th>
+                                    <th class="p-1 text-center">CA</th>
+                                    <th class="p-1 text-center">Grocery</th>
+                                    <th class="p-1 text-center">Mutual</th>
+                                    <th class="p-1 text-center">Others</th>
+                                    <th></th>
+                                    <th></th>
+                                    <th class="no-print"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbl-driver-summary-body" class="divide-y divide-slate-200 text-slate-700"></tbody>
+                            <tfoot id="tbl-driver-summary-foot" class="bg-slate-100 font-bold border-t-2 border-slate-300"></tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Second Summary Table: Total Charge per Project -->
+                <div class="mt-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-diagram-project text-emerald-600"></i> 2. Total Charge per Project Code Consolidation
+                        </h3>
+                        <div id="badge-match-status" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700">
+                            Checking Totals...
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-lg">
+                        <table class="w-full text-left text-xs border-collapse min-w-[600px]">
+                            <thead>
+                                <tr class="bg-slate-800 text-white">
+                                    <th class="p-2.5">Project Code / Category</th>
+                                    <th class="p-2.5">Contract I.D</th>
+                                    <th class="p-2.5 text-right">Total Amount (₱)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbl-project-summary-body" class="divide-y divide-slate-200"></tbody>
+                            <tfoot>
+                                <tr class="bg-emerald-100/80 font-black text-emerald-950 border-t-2 border-slate-300 text-sm">
+                                    <td colspan="2" class="p-2.5 text-right">OVERALL TOTAL PROJECT CHARGES:</td>
+                                    <td class="p-2.5 text-right" id="txt-project-overall-total">₱ 0.00</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- NAVIGATION 3: EMPLOYEE INFORMATION (MASTER DATA) -->
+        <section id="sec-nav3" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-id-card text-brand-600"></i> Master Data Management
+                        </h2>
+                        <p class="text-xs text-slate-500">Shared Drivers list and Project Code / Contract I.D configurations.</p>
+                    </div>
+                </div>
+
+                <!-- SECTION 1: Driver Management -->
+                <div class="mt-6 border border-slate-200 rounded-lg p-4 bg-slate-50">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-id-badge text-brand-600"></i> Driver Master List
+                        </h3>
+                        <button onclick="openDriverModal()" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow">
+                            <i class="fa-solid fa-plus"></i> Add Driver
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-lg bg-white">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                    <th class="p-2.5">First Name</th>
+                                    <th class="p-2.5">Last Name</th>
+                                    <th class="p-2.5">DT-No.</th>
+                                    <th class="p-2.5 text-right">Daily Rate (₱)</th>
+                                    <th class="p-2.5 text-center w-28">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbl-drivers-master" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: Project Code & Others Management -->
+                <div class="mt-8 border border-slate-200 rounded-lg p-4 bg-slate-50">
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-folder-tree text-brand-600"></i> Project Code & Others Management
+                    </h3>
+
+                    <form id="form-add-project" onsubmit="handleSaveProjectCode(event)" class="bg-white p-4 rounded-lg border border-slate-200 mb-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Entry Type</label>
+                                <select id="proj-type-select" onchange="toggleProjectTypeInput()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                                    <option value="Project Code">Project Code</option>
+                                    <option value="Others">Others</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label id="lbl-proj-code" class="block text-xs font-semibold text-slate-700 mb-1">Project Code Name</label>
+                                <input type="text" id="proj-code-input" required placeholder="e.g. PRJ-101" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Contract I.D</label>
+                                <input type="text" id="proj-contract-input" placeholder="e.g. CNT-2026-A" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                            </div>
+
+                            <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-semibold flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-plus"></i> Add Record
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-lg border border-slate-200 p-3">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-hashtag text-brand-600"></i> Registered Project Codes
+                            </h4>
+                            <div class="overflow-x-auto custom-scrollbar">
+                                <table class="w-full text-left text-xs">
+                                    <thead>
+                                        <tr class="bg-slate-100 border-b">
+                                            <th class="p-2">Project Code</th>
+                                            <th class="p-2">Contract I.D</th>
+                                            <th class="p-2 text-center w-20">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbl-proj-codes-list" class="divide-y"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg border border-slate-200 p-3">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-amber-600"></i> Others Categories
+                            </h4>
+                            <div class="overflow-x-auto custom-scrollbar">
+                                <table class="w-full text-left text-xs">
+                                    <thead>
+                                        <tr class="bg-slate-100 border-b">
+                                            <th class="p-2">Category Name</th>
+                                            <th class="p-2">Contract I.D</th>
+                                            <th class="p-2 text-center w-20">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbl-others-list" class="divide-y"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- NAVIGATION 4: PAYROLL HISTORY / ARCHIVE -->
+        <section id="sec-nav4" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-box-archive text-brand-600"></i> Payroll Archive (Read-Only History)
+                        </h2>
+                        <p class="text-xs text-slate-500">Historical locked payroll batches. Records cannot be edited or deleted for audit integrity.</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-slate-50 rounded-lg border border-slate-200 p-4">
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Saved Payroll Batches</h3>
+                        <div id="history-batch-list" class="space-y-2 max-h-[500px] overflow-y-auto custom-scrollbar"></div>
+                    </div>
+
+                    <div id="history-batch-detail" class="lg:col-span-2 bg-slate-50 rounded-lg border border-slate-200 p-4 min-h-[300px]">
+                        <div class="text-center py-12 text-slate-400">
+                            <i class="fa-solid fa-folder-open text-4xl mb-2"></i>
+                            <p class="text-sm">Select a payroll batch from the left list to view locked report details.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Audit Log Slide-Over Drawer -->
+    <div id="audit-drawer" class="fixed inset-0 z-50 hidden no-print">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="toggleAuditDrawer()"></div>
+        <div class="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col">
+            <div class="p-4 bg-brand-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-brand-300"></i>
+                    <h3 class="font-bold text-sm">Team Audit & Activity Log</h3>
+                </div>
+                <button onclick="toggleAuditDrawer()" class="text-slate-300 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="audit-log-list" class="flex-grow overflow-y-auto custom-scrollbar p-4 space-y-2.5 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Add/Edit Driver -->
+    <div id="modal-driver" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-6 relative">
+            <h3 id="modal-driver-title" class="text-lg font-bold text-slate-900 mb-4">Add New Driver</h3>
+            <form id="form-driver" onsubmit="handleSaveDriver(event)" class="space-y-4">
+                <input type="hidden" id="modal-driver-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
+                    <input type="text" id="m-driver-firstname" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Last Name *</label>
+                    <input type="text" id="m-driver-lastname" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">DT-No. *</label>
+                    <input type="text" id="m-driver-dtno" required placeholder="e.g. DT-101" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Daily Rate (₱) *</label>
+                    <input type="number" id="m-driver-rate" required min="0" step="0.01" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeDriverModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-md text-xs font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-md text-xs font-semibold">Save Driver</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Team Member / Role Switcher -->
+    <div id="modal-member" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-6 relative">
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Team Member & Role</h3>
+            <p class="text-xs text-slate-500 mb-4">Identify yourself for audit logs, editing locks, and role permissions.</p>
+            <form onsubmit="handleSaveMember(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Display Name *</label>
+                    <input type="text" id="m-member-name" required placeholder="e.g. Maria Santos" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Role</label>
+                    <select id="m-member-role" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                        <option value="Encoder">Encoder (Input & Drafts)</option>
+                        <option value="Reviewer">Reviewer / Auditor (Read-Only)</option>
+                        <option value="Admin">Admin / Approver (Full + Lock Batch)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Workspace Room ID</label>
+                    <input type="text" id="m-member-room" placeholder="default-room" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-md">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeMemberModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-md text-xs font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-md text-xs font-semibold">Save Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Firebase Cloud Config -->
+    <div id="modal-cloud" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto">
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Firebase Real-Time Cloud Sync</h3>
+            <p class="text-xs text-slate-500 mb-4">Paste your Firebase Web Config JSON to enable live multi-user Firestore collaboration. Leave blank to stay in Offline Demo Mode.</p>
+            <form onsubmit="handleSaveCloudConfig(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Firebase Config JSON</label>
+                    <textarea id="m-firebase-json" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-md"></textarea>
+                </div>
+                <div class="flex flex-wrap justify-between gap-2 pt-2">
+                    <button type="button" onclick="clearCloudConfig()" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-md text-xs font-semibold">
+                        Disconnect (Offline Demo)
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeCloudModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-md text-xs font-semibold">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-semibold">Connect & Sync</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Confirm Action (replaces browser confirm) -->
+    <div id="modal-confirm" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-[60] p-4 no-print">
+        <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-sm w-full p-6">
+            <h3 class="text-base font-bold text-slate-900 mb-2">Confirm Action</h3>
+            <p id="modal-confirm-msg" class="text-xs text-slate-600 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="resolveConfirm(false)" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-md text-xs font-semibold">Cancel</button>
+                <button type="button" onclick="resolveConfirm(true)" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md text-xs font-semibold">Proceed</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        /* ==========================================================================
+           DEFAULT DATA & COLLABORATIVE STATE
+           ========================================================================== */
+        const defaultDrivers = [
+            { id: 'd1', firstName: 'Juan', lastName: 'Dela Cruz', dtNo: 'DT-001', rate: 650 },
+            { id: 'd2', firstName: 'Pedro', lastName: 'Penduko', dtNo: 'DT-002', rate: 700 },
+            { id: 'd3', firstName: 'Jose', lastName: 'Rizal', dtNo: 'DT-003', rate: 750 },
+            { id: 'd4', firstName: 'Andres', lastName: 'Bonifacio', dtNo: 'DT-004', rate: 680 }
+        ];
+
+        const defaultProjects = [
+            { id: 'p1', type: 'Project Code', name: 'PRJ-ALPHA', contractId: 'CNT-2026-01' },
+            { id: 'p2', type: 'Project Code', name: 'PRJ-BETA', contractId: 'CNT-2026-02' },
+            { id: 'p3', type: 'Project Code', name: 'PRJ-GAMMA', contractId: 'CNT-2026-03' },
+            { id: 'p4', type: 'Others', name: 'Local Logistics', contractId: 'No Contract I.D' },
+            { id: 'p5', type: 'Others', name: 'Yard Transfers', contractId: 'No Contract I.D' }
+        ];
+
+        const STORAGE_KEYS = {
+            drivers: 'dt_drivers',
+            projects: 'dt_projects',
+            activeEntries: 'dt_active_entries',
+            history: 'dt_history',
+            audit: 'dt_audit_log',
+            member: 'dt_member_profile',
+            firebaseConfig: 'dt_firebase_config',
+            reportMeta: 'dt_report_meta'
+        };
+
+        let memberProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.member)) || {
+            clientId: 'cli_' + Math.random().toString(36).slice(2, 10),
+            name: 'Payroll Staff',
+            role: 'Encoder',
+            room: 'default-room'
+        };
+
+        let driversList = JSON.parse(localStorage.getItem(STORAGE_KEYS.drivers)) || [...defaultDrivers];
+        let projectsList = JSON.parse(localStorage.getItem(STORAGE_KEYS.projects)) || [...defaultProjects];
+        let activePayrollEntries = JSON.parse(localStorage.getItem(STORAGE_KEYS.activeEntries)) || [];
+        let payrollHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.history)) || [];
+        let auditLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.audit)) || [];
+        let reportMeta = JSON.parse(localStorage.getItem(STORAGE_KEYS.reportMeta)) || null;
+        let activeLocks = {};
+        let activePresence = {};
+
+        let currentSelectedDriver = null;
+        let selectedHistoryBatchId = null;
+        let confirmResolver = null;
+
+        // Firestore runtime state
+        let isOnlineSynced = false;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribers = [];
+        let presenceHeartbeatTimer = null;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dt-incentives-app';
+
+        function roomPrefix() {
+            const safeRoom = (memberProfile.room || 'default-room').replace(/[^a-zA-Z0-9_-]/g, '_');
+            return `room_${safeRoom}`;
+        }
+
+        function colRef(name) {
+            return collection(db, 'artifacts', appId, 'public', 'data', `${roomPrefix()}_${name}`);
+        }
+
+        function docRef(name, id) {
+            return doc(db, 'artifacts', appId, 'public', 'data', `${roomPrefix()}_${name}`, id);
+        }
+
+        function persistLocalState() {
+            localStorage.setItem(STORAGE_KEYS.drivers, JSON.stringify(driversList));
+            localStorage.setItem(STORAGE_KEYS.projects, JSON.stringify(projectsList));
+            localStorage.setItem(STORAGE_KEYS.activeEntries, JSON.stringify(activePayrollEntries));
+            localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(payrollHistory));
+            localStorage.setItem(STORAGE_KEYS.audit, JSON.stringify(auditLogs.slice(0, 100)));
+            localStorage.setItem(STORAGE_KEYS.member, JSON.stringify(memberProfile));
+            if (reportMeta) {
+                localStorage.setItem(STORAGE_KEYS.reportMeta, JSON.stringify(reportMeta));
+            }
+        }
+
+        /* ==========================================================================
+           TOASTS, CONFIRM MODAL & AUDIT LOGGING
+           ========================================================================== */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-brand-900 border-brand-500 text-white',
+                success: 'bg-emerald-900 border-emerald-400 text-white',
+                warn: 'bg-amber-900 border-amber-400 text-white',
+                error: 'bg-red-900 border-red-400 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `px-4 py-3 rounded-lg border-l-4 shadow-lg text-xs font-medium flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+            el.innerHTML = `<span>${escapeHtml(message)}</span><button class="text-white/70 hover:text-white"><i class="fa-solid fa-xmark"></i></button>`;
+            el.querySelector('button').onclick = () => el.remove();
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 4000);
+        }
+
+        function askConfirm(msg) {
+            return new Promise((resolve) => {
+                confirmResolver = resolve;
+                document.getElementById('modal-confirm-msg').textContent = msg;
+                const modal = document.getElementById('modal-confirm');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+        }
+
+        window.resolveConfirm = function(result) {
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (confirmResolver) {
+                confirmResolver(result);
+                confirmResolver = null;
+            }
+        };
+
+        async function appendAuditLog(action, detail) {
+            const entry = {
+                id: 'aud_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                actor: memberProfile.name,
+                role: memberProfile.role,
+                action,
+                detail,
+                timestamp: new Date().toISOString()
+            };
+            auditLogs.unshift(entry);
+            auditLogs = auditLogs.slice(0, 100);
+            persistLocalState();
+            renderAuditLog();
+
+            if (isOnlineSynced && currentUser) {
+                try {
+                    await setDoc(docRef('audit', entry.id), entry);
+                } catch (err) {
+                    console.warn('Audit sync error:', err);
+                }
+            }
+        }
+
+        function renderAuditLog() {
+            const list = document.getElementById('audit-log-list');
+            if (!auditLogs.length) {
+                list.innerHTML = `<div class="text-center text-slate-400 py-8 italic">No activity recorded yet.</div>`;
+                return;
+            }
+            const sorted = [...auditLogs].sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || '')).slice(0, 60);
+            list.innerHTML = sorted.map(item => `
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-bold text-slate-900">${escapeHtml(item.actor || 'Team')} <span class="text-[10px] px-1.5 py-0.5 rounded bg-brand-100 text-brand-800 uppercase">${escapeHtml(item.role || '')}</span></span>
+                        <span class="text-[10px] text-slate-400">${formatTimeShort(item.timestamp)}</span>
+                    </div>
+                    <div class="font-semibold text-brand-700">${escapeHtml(item.action)}</div>
+                    <div class="text-slate-600">${escapeHtml(item.detail)}</div>
+                </div>
+            `).join('');
+        }
+
+        window.toggleAuditDrawer = function() {
+            const drawer = document.getElementById('audit-drawer');
+            drawer.classList.toggle('hidden');
+            renderAuditLog();
+        };
+
+        /* ==========================================================================
+           ROLE PERMISSIONS & HEADER PROFILE
+           ========================================================================== */
+        function canEdit() {
+            return memberProfile.role === 'Encoder' || memberProfile.role === 'Admin';
+        }
+        function canApproveBatch() {
+            return memberProfile.role === 'Admin';
+        }
+
+        function applyRolePermissions() {
+            document.getElementById('hdr-member-name').textContent = memberProfile.name;
+            document.getElementById('hdr-member-role').textContent = memberProfile.role;
+
+            const editable = canEdit();
+            const approvable = canApproveBatch();
+
+            document.getElementById('role-readonly-banner-nav1').classList.toggle('hidden', editable);
+            const saveBtn = document.getElementById('btn-save-payroll');
+            saveBtn.disabled = !editable;
+            saveBtn.classList.toggle('opacity-50', !editable);
+            saveBtn.classList.toggle('cursor-not-allowed', !editable);
+
+            const postBtn = document.getElementById('btn-post-history');
+            postBtn.disabled = !approvable;
+            postBtn.title = approvable ? 'Lock and post batch to History' : 'Admin / Approver role required to post history';
+            postBtn.classList.toggle('opacity-50', !approvable);
+            postBtn.classList.toggle('cursor-not-allowed', !approvable);
+        }
+
+        window.openMemberModal = function() {
+            document.getElementById('m-member-name').value = memberProfile.name;
+            document.getElementById('m-member-role').value = memberProfile.role;
+            document.getElementById('m-member-room').value = memberProfile.room || 'default-room';
+            const modal = document.getElementById('modal-member');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeMemberModal = function() {
+            const modal = document.getElementById('modal-member');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.handleSaveMember = async function(e) {
+            e.preventDefault();
+            const prevRoom = memberProfile.room;
+            memberProfile.name = document.getElementById('m-member-name').value.trim() || 'Payroll Staff';
+            memberProfile.role = document.getElementById('m-member-role').value;
+            memberProfile.room = document.getElementById('m-member-room').value.trim() || 'default-room';
+            persistLocalState();
+            applyRolePermissions();
+            closeMemberModal();
+            showToast(`Profile updated: ${memberProfile.name} (${memberProfile.role})`, 'success');
+
+            if (isOnlineSynced && prevRoom !== memberProfile.room) {
+                await connectFirebase(getSavedFirebaseConfig());
+            } else {
+                sendPresenceHeartbeat();
+            }
+        };
+
+        /* ==========================================================================
+           FIREBASE CLOUD SYNC & PRESENCE
+           ========================================================================== */
+        function getSavedFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    return JSON.parse(__firebase_config);
+                } catch (_) {}
+            }
+            const raw = localStorage.getItem(STORAGE_KEYS.firebaseConfig);
+            if (!raw) return null;
+            try {
+                return JSON.parse(raw);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function updateConnectionPill(online, text) {
+            const pill = document.getElementById('conn-status-pill');
+            const dot = document.getElementById('conn-dot');
+            const label = document.getElementById('conn-label');
+            label.textContent = text || (online ? 'Online Synced' : 'Offline Demo');
+            if (online) {
+                pill.className = 'px-2.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            } else {
+                pill.className = 'px-2.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-300';
+            }
+        }
+
+        function cleanupListeners() {
+            unsubscribers.forEach(unsub => {
+                try { unsub(); } catch (_) {}
+            });
+            unsubscribers = [];
+            if (presenceHeartbeatTimer) {
+                clearInterval(presenceHeartbeatTimer);
+                presenceHeartbeatTimer = null;
+            }
+        }
+
+        async function connectFirebase(config) {
+            cleanupListeners();
+            if (!config || !config.apiKey || !config.projectId) {
+                isOnlineSynced = false;
+                updateConnectionPill(false, 'Offline Demo');
+                renderPresencePills();
+                return;
+            }
+
+            try {
+                updateConnectionPill(false, 'Connecting...');
+                const existingApps = getApps();
+                for (const app of existingApps) {
+                    await deleteApp(app);
+                }
+                const app = initializeApp(config);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                isOnlineSynced = true;
+                updateConnectionPill(true, 'Online Synced');
+
+                attachFirestoreListeners();
+                sendPresenceHeartbeat();
+                presenceHeartbeatTimer = setInterval(sendPresenceHeartbeat, 25000);
+                showToast(`Connected to Firestore room "${memberProfile.room}"`, 'success');
+            } catch (err) {
+                console.error('Firebase connection failed:', err);
+                isOnlineSynced = false;
+                updateConnectionPill(false, 'Offline Demo');
+                showToast('Cloud connection failed. Using Offline Demo mode.', 'warn');
+            }
+        }
+
+        function attachFirestoreListeners() {
+            if (!isOnlineSynced || !currentUser) return;
+
+            const onErr = (colName) => (err) => {
+                console.warn(`Listener error on ${colName}:`, err);
+            };
+
+            // Drivers
+            unsubscribers.push(onSnapshot(colRef('drivers'), async (snap) => {
+                if (snap.empty && driversList.length) {
+                    for (const d of driversList) {
+                        await setDoc(docRef('drivers', d.id), d);
+                    }
+                    return;
+                }
+                driversList = snap.docs.map(d => d.data());
+                persistLocalState();
+                renderMasterDriversTable();
+            }, onErr('drivers')));
+
+            // Projects
+            unsubscribers.push(onSnapshot(colRef('projects'), async (snap) => {
+                if (snap.empty && projectsList.length) {
+                    for (const p of projectsList) {
+                        await setDoc(docRef('projects', p.id), p);
+                    }
+                    return;
+                }
+                projectsList = snap.docs.map(d => d.data());
+                persistLocalState();
+                renderMasterProjectsTables();
+                populateProjectSelectDropdowns();
+            }, onErr('projects')));
+
+            // Active Payroll Entries
+            unsubscribers.push(onSnapshot(colRef('activeEntries'), (snap) => {
+                activePayrollEntries = snap.docs.map(d => d.data());
+                persistLocalState();
+                renderNav2Summary();
+            }, onErr('activeEntries')));
+
+            // History Batches
+            unsubscribers.push(onSnapshot(colRef('historyBatches'), (snap) => {
+                payrollHistory = snap.docs.map(d => d.data()).sort((a, b) => (b.batchId || '').localeCompare(a.batchId || ''));
+                persistLocalState();
+                renderHistoryTab();
+            }, onErr('historyBatches')));
+
+            // Report Meta
+            unsubscribers.push(onSnapshot(colRef('reportMeta'), (snap) => {
+                const docSnap = snap.docs.find(d => d.id === 'current');
+                if (docSnap) {
+                    reportMeta = docSnap.data();
+                    applyReportMetaToInputs();
+                    persistLocalState();
+                    renderNav2Summary();
+                }
+            }, onErr('reportMeta')));
+
+            // Audit Log
+            unsubscribers.push(onSnapshot(colRef('audit'), (snap) => {
+                const remoteLogs = snap.docs.map(d => d.data());
+                if (remoteLogs.length) {
+                    auditLogs = remoteLogs.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || '')).slice(0, 100);
+                    persistLocalState();
+                    renderAuditLog();
+                }
+            }, onErr('audit')));
+
+            // Active Locks
+            unsubscribers.push(onSnapshot(colRef('locks'), (snap) => {
+                const nextLocks = {};
+                const now = Date.now();
+                snap.docs.forEach(d => {
+                    const data = d.data();
+                    if (now - (data.updatedAt || 0) < 120000) {
+                        nextLocks[d.id] = data;
+                    }
+                });
+                activeLocks = nextLocks;
+                updateDriverLockBanner();
+            }, onErr('locks')));
+
+            // Presence
+            unsubscribers.push(onSnapshot(colRef('presence'), (snap) => {
+                const nextPresence = {};
+                const now = Date.now();
+                snap.docs.forEach(d => {
+                    const data = d.data();
+                    if (now - (data.lastSeen || 0) < 75000) {
+                        nextPresence[d.id] = data;
+                    }
+                });
+                activePresence = nextPresence;
+                renderPresencePills();
+            }, onErr('presence')));
+        }
+
+        async function sendPresenceHeartbeat() {
+            activePresence[memberProfile.clientId] = {
+                clientId: memberProfile.clientId,
+                name: memberProfile.name,
+                role: memberProfile.role,
+                editingDriverId: currentSelectedDriver ? currentSelectedDriver.id : null,
+                lastSeen: Date.now()
+            };
+            renderPresencePills();
+            if (!isOnlineSynced || !currentUser) return;
+            try {
+                await setDoc(docRef('presence', memberProfile.clientId), activePresence[memberProfile.clientId]);
+            } catch (_) {}
+        }
+
+        function renderPresencePills() {
+            const container = document.getElementById('presence-pills');
+            const list = Object.values(activePresence);
+            if (!list.length) {
+                list.push({ name: memberProfile.name, role: memberProfile.role });
+            }
+            container.innerHTML = list.map(p => `
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    ${escapeHtml(p.name)} <span class="text-[10px] text-emerald-600">(${escapeHtml(p.role)})</span>
+                </span>
+            `).join('');
+        }
+
+        async function acquireDriverLock(driverId, force = false) {
+            if (!driverId) return;
+            const existing = activeLocks[driverId];
+            if (existing && existing.clientId !== memberProfile.clientId && !force) {
+                return;
+            }
+            const lockData = {
+                driverId,
+                clientId: memberProfile.clientId,
+                editorName: memberProfile.name,
+                updatedAt: Date.now()
+            };
+            activeLocks[driverId] = lockData;
+            updateDriverLockBanner();
+            sendPresenceHeartbeat();
+            if (isOnlineSynced && currentUser) {
+                try {
+                    await setDoc(docRef('locks', driverId), lockData);
+                } catch (_) {}
+            }
+        }
+
+        async function releaseDriverLock(driverId) {
+            if (!driverId) return;
+            const existing = activeLocks[driverId];
+            if (existing && existing.clientId === memberProfile.clientId) {
+                delete activeLocks[driverId];
+                updateDriverLockBanner();
+                if (isOnlineSynced && currentUser) {
+                    try {
+                        await deleteDoc(docRef('locks', driverId));
+                    } catch (_) {}
+                }
+            }
+        }
+
+        window.forceTakeLock = async function() {
+            if (!currentSelectedDriver) return;
+            await acquireDriverLock(currentSelectedDriver.id, true);
+            showToast(`Took over editing lock for ${currentSelectedDriver.lastName}`, 'info');
+        };
+
+        function updateDriverLockBanner() {
+            const banner = document.getElementById('driver-lock-banner');
+            const text = document.getElementById('driver-lock-text');
+            if (!currentSelectedDriver) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const lock = activeLocks[currentSelectedDriver.id];
+            if (lock && lock.clientId !== memberProfile.clientId) {
+                text.textContent = `Currently being edited by ${lock.editorName} (${currentSelectedDriver.lastName}, ${currentSelectedDriver.firstName}).`;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        window.openCloudModal = function() {
+            const raw = localStorage.getItem(STORAGE_KEYS.firebaseConfig) || '';
+            document.getElementById('m-firebase-json').value = raw;
+            const modal = document.getElementById('modal-cloud');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeCloudModal = function() {
+            const modal = document.getElementById('modal-cloud');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.handleSaveCloudConfig = async function(e) {
+            e.preventDefault();
+            const raw = document.getElementById('m-firebase-json').value.trim();
+            try {
+                const parsed = JSON.parse(raw);
+                localStorage.setItem(STORAGE_KEYS.firebaseConfig, JSON.stringify(parsed, null, 2));
+                closeCloudModal();
+                await connectFirebase(parsed);
+            } catch (_) {
+                showToast('Invalid Firebase Config JSON.', 'error');
+            }
+        };
+
+        window.clearCloudConfig = async function() {
+            localStorage.removeItem(STORAGE_KEYS.firebaseConfig);
+            cleanupListeners();
+            isOnlineSynced = false;
+            updateConnectionPill(false, 'Offline Demo');
+            closeCloudModal();
+            showToast('Switched to Offline Demo mode.', 'info');
+        };
+
+        /* ==========================================================================
+           JSON BACKUP / IMPORT
+           ========================================================================== */
+        window.exportJsonBackup = function() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                room: memberProfile.room,
+                drivers: driversList,
+                projects: projectsList,
+                activeEntries: activePayrollEntries,
+                history: payrollHistory,
+                reportMeta,
+                auditLogs
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `dt-payroll-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON backup exported.', 'success');
+        };
+
+        window.importJsonBackup = async function(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            try {
+                const data = JSON.parse(await file.text());
+                if (Array.isArray(data.drivers)) driversList = data.drivers;
+                if (Array.isArray(data.projects)) projectsList = data.projects;
+                if (Array.isArray(data.activeEntries)) activePayrollEntries = data.activeEntries;
+                if (Array.isArray(data.history)) payrollHistory = data.history;
+                if (data.reportMeta) reportMeta = data.reportMeta;
+                persistLocalState();
+
+                if (isOnlineSynced && currentUser) {
+                    for (const d of driversList) await setDoc(docRef('drivers', d.id), d);
+                    for (const p of projectsList) await setDoc(docRef('projects', p.id), p);
+                    for (const e of activePayrollEntries) await setDoc(docRef('activeEntries', e.id), e);
+                    for (const h of payrollHistory) await setDoc(docRef('historyBatches', h.batchId), h);
+                }
+
+                renderMasterDriversTable();
+                renderMasterProjectsTables();
+                populateProjectSelectDropdowns();
+                applyReportMetaToInputs();
+                renderNav2Summary();
+                renderHistoryTab();
+                await appendAuditLog('Imported JSON Backup', `Restored ${activePayrollEntries.length} active entries & ${payrollHistory.length} batches.`);
+                showToast('JSON backup imported successfully.', 'success');
+            } catch (err) {
+                showToast('Failed to import JSON file.', 'error');
+            }
+            event.target.value = '';
+        };
+
+        /* ==========================================================================
+           NAVIGATION & INITIALIZATION
+           ========================================================================== */
+        function applyReportMetaToInputs() {
+            const today = new Date().toISOString().split('T')[0];
+            const meta = reportMeta || {
+                dateFrom: today,
+                dateTo: today,
+                location: 'Main Depot / Central District',
+                dateCreated: today
+            };
+            document.getElementById('report-date-from').value = meta.dateFrom || today;
+            document.getElementById('report-date-to').value = meta.dateTo || today;
+            document.getElementById('report-location').value = meta.location || 'Main Depot / Central District';
+            document.getElementById('report-date-created').value = meta.dateCreated || today;
+        }
+
+        window.syncReportMeta = async function() {
+            reportMeta = {
+                dateFrom: document.getElementById('report-date-from').value,
+                dateTo: document.getElementById('report-date-to').value,
+                location: document.getElementById('report-location').value,
+                dateCreated: document.getElementById('report-date-created').value,
+                updatedBy: memberProfile.name
+            };
+            persistLocalState();
+            renderNav2Summary();
+            if (isOnlineSynced && currentUser) {
+                try {
+                    await setDoc(docRef('reportMeta', 'current'), reportMeta);
+                } catch (_) {}
+            }
+        };
+
+        window.switchTab = function(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-700', 'text-white', 'shadow');
+                btn.classList.add('text-slate-300');
+            });
+
+            document.getElementById('sec-' + tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById('tab-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-brand-700', 'text-white', 'shadow');
+                activeBtn.classList.remove('text-slate-300');
+            }
+
+            if (tabId === 'nav2') renderNav2Summary();
+            if (tabId === 'nav4') renderHistoryTab();
+            document.getElementById('mobile-menu').classList.add('hidden');
+        };
+
+        window.toggleMobileMenu = function() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        };
+
+        /* ==========================================================================
+           NAV 1: PAYROLL PROCESSING & CALCULATIONS
+           ========================================================================== */
+        function buildIncentivesGridRows() {
+            const tbody = document.getElementById('inc-grid-body');
+            tbody.innerHTML = '';
+            for (let i = 1; i <= 7; i++) {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="p-2 text-center font-bold text-slate-500">${i}</td>
+                    <td class="p-2">
+                        <select id="grid-proj-${i}" onchange="calculatePayroll()" class="w-full px-2 py-1 text-xs border border-slate-300 rounded focus:ring-brand-500">
+                            <option value="">-- Select Project/Other --</option>
+                        </select>
+                    </td>
+                    <td class="p-2">
+                        <input type="number" id="grid-km-${i}" value="0" min="0" step="0.1" oninput="calculatePayroll()" class="w-full px-2 py-1 text-xs border border-slate-300 rounded">
+                    </td>
+                    <td class="p-2">
+                        <select id="grid-rate-${i}" onchange="calculatePayroll()" class="w-full px-2 py-1 text-xs border border-slate-300 rounded">
+                            <option value="0">0</option>
+                            <option value="1" selected>1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                        </select>
+                    </td>
+                    <td class="p-2 font-medium"><span id="grid-incpay-${i}">₱ 0.00</span></td>
+                    <td class="p-2 font-medium text-slate-600"><span id="grid-prorated-${i}">₱ 0.00</span></td>
+                    <td class="p-2 text-right font-bold text-slate-900"><span id="grid-totalproj-${i}">₱ 0.00</span></td>
+                `;
+                tbody.appendChild(tr);
+            }
+            populateProjectSelectDropdowns();
+        }
+
+        function populateProjectSelectDropdowns() {
+            for (let i = 1; i <= 7; i++) {
+                const sel = document.getElementById(`grid-proj-${i}`);
+                if (!sel) continue;
+                const currVal = sel.value;
+                sel.innerHTML = '<option value="">-- Select Project/Other --</option>';
+                projectsList.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.name;
+                    opt.textContent = `${p.name} (${p.type === 'Others' ? 'Others' : p.contractId})`;
+                    sel.appendChild(opt);
+                });
+                sel.value = currVal;
+            }
+        }
+
+        window.handleDriverSuggest = function(val) {
+            const sugBox = document.getElementById('driver-suggestions');
+            if (!val || val.trim() === '') {
+                sugBox.classList.add('hidden');
+                return;
+            }
+            const query = val.toLowerCase().trim();
+            const matches = driversList.filter(d =>
+                d.lastName.toLowerCase().startsWith(query) || d.firstName.toLowerCase().startsWith(query)
+            );
+            if (!matches.length) {
+                sugBox.classList.add('hidden');
+                return;
+            }
+            sugBox.innerHTML = '';
+            matches.forEach(d => {
+                const item = document.createElement('div');
+                item.className = 'px-3 py-2 hover:bg-brand-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center';
+                item.innerHTML = `<div><strong class="text-brand-800">${escapeHtml(d.lastName)}</strong>, ${escapeHtml(d.firstName)}</div><span class="text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(d.dtNo)}</span>`;
+                item.onclick = async () => {
+                    await selectDriver(d);
+                    sugBox.classList.add('hidden');
+                };
+                sugBox.appendChild(item);
+            });
+            sugBox.classList.remove('hidden');
+        };
+
+        async function selectDriver(driver) {
+            if (currentSelectedDriver && currentSelectedDriver.id !== driver.id) {
+                await releaseDriverLock(currentSelectedDriver.id);
+            }
+            currentSelectedDriver = driver;
+            document.getElementById('p-search-lastname').value = driver.lastName;
+            document.getElementById('p-firstname').value = driver.firstName;
+            document.getElementById('p-dtno').value = driver.dtNo;
+            document.getElementById('p-rate').value = driver.rate;
+            await acquireDriverLock(driver.id, false);
+            calculatePayroll();
+        }
+
+        window.calculatePayroll = function() {
+            const dailyRate = parseFloat(document.getElementById('p-rate').value) || 0;
+
+            const daysDuty = parseFloat(document.getElementById('bp-days').value) || 0;
+            const otHours = parseFloat(document.getElementById('bp-ot').value) || 0;
+            const sundayDays = parseFloat(document.getElementById('bp-sunday').value) || 0;
+            const bpOthers = parseFloat(document.getElementById('bp-others').value) || 0;
+
+            const daysPay = daysDuty * dailyRate;
+            const otPay = (dailyRate / 8) * 1.25 * otHours;
+            const sundayPay = dailyRate * 0.30 * sundayDays;
+            const basicPayTotal = daysPay + otPay + sundayPay + bpOthers;
+            document.getElementById('txt-basic-pay-total').textContent = formatPHP(basicPayTotal);
+
+            let sumKm = 0;
+            const lineKmVals = [];
+            const lineIncPays = [];
+
+            for (let i = 1; i <= 7; i++) {
+                const km = parseFloat(document.getElementById(`grid-km-${i}`).value) || 0;
+                const rMult = parseFloat(document.getElementById(`grid-rate-${i}`).value) || 0;
+                const incPay = km * rMult;
+                lineKmVals[i] = km;
+                lineIncPays[i] = incPay;
+                sumKm += km;
+                document.getElementById(`grid-incpay-${i}`).textContent = formatPHP(incPay);
+            }
+            document.getElementById('txt-total-km').textContent = sumKm.toFixed(1);
+
+            let totalIncentivePaySum = 0;
+            let totalProratedPaySum = 0;
+            let sumTotalProjectAmounts = 0;
+
+            for (let i = 1; i <= 7; i++) {
+                const proratedPay = sumKm > 0 ? (lineKmVals[i] / sumKm) * basicPayTotal : 0;
+                const totalLineProjectAmt = lineIncPays[i] + proratedPay;
+                totalIncentivePaySum += lineIncPays[i];
+                totalProratedPaySum += proratedPay;
+                sumTotalProjectAmounts += totalLineProjectAmt;
+                document.getElementById(`grid-prorated-${i}`).textContent = formatPHP(proratedPay);
+                document.getElementById(`grid-totalproj-${i}`).textContent = formatPHP(totalLineProjectAmt);
+            }
+
+            document.getElementById('txt-total-inc-pay').textContent = formatPHP(totalIncentivePaySum);
+            document.getElementById('txt-total-prorated-pay').textContent = formatPHP(totalProratedPaySum);
+            document.getElementById('txt-gross-pay').textContent = formatPHP(sumTotalProjectAmounts);
+
+            const sss = parseFloat(document.getElementById('ded-sss').value) || 0;
+            const ph = parseFloat(document.getElementById('ded-philhealth').value) || 0;
+            const pagibig = parseFloat(document.getElementById('ded-pagibig').value) || 0;
+            const mutual = parseFloat(document.getElementById('ded-mutual').value) || 0;
+            const grocery = parseFloat(document.getElementById('ded-grocery').value) || 0;
+            const ca = parseFloat(document.getElementById('ded-ca').value) || 0;
+            const dedOthers = parseFloat(document.getElementById('ded-others').value) || 0;
+
+            const totalDeductions = sss + ph + pagibig + mutual + grocery + ca + dedOthers;
+            const netPay = sumTotalProjectAmounts - totalDeductions;
+
+            document.getElementById('txt-total-deductions').textContent = formatPHP(totalDeductions);
+            document.getElementById('txt-bar-gross').textContent = formatPHP(sumTotalProjectAmounts);
+            document.getElementById('txt-bar-ded').textContent = formatPHP(totalDeductions);
+            document.getElementById('txt-bar-net').textContent = formatPHP(netPay);
+        };
+
+        window.resetPayrollForm = async function() {
+            if (currentSelectedDriver) {
+                await releaseDriverLock(currentSelectedDriver.id);
+            }
+            currentSelectedDriver = null;
+            updateDriverLockBanner();
+            document.getElementById('p-search-lastname').value = '';
+            document.getElementById('p-firstname').value = '';
+            document.getElementById('p-dtno').value = '';
+            document.getElementById('p-rate').value = '';
+            document.getElementById('bp-days').value = '0';
+            document.getElementById('bp-ot').value = '0';
+            document.getElementById('bp-sunday').value = '0';
+            document.getElementById('bp-others').value = '0';
+            for (let i = 1; i <= 7; i++) {
+                document.getElementById(`grid-proj-${i}`).value = '';
+                document.getElementById(`grid-km-${i}`).value = '0';
+                document.getElementById(`grid-rate-${i}`).value = '1';
+            }
+            document.getElementById('ded-sss').value = '0';
+            document.getElementById('ded-philhealth').value = '0';
+            document.getElementById('ded-pagibig').value = '0';
+            document.getElementById('ded-mutual').value = '0';
+            document.getElementById('ded-grocery').value = '0';
+            document.getElementById('ded-ca').value = '0';
+            document.getElementById('ded-others').value = '0';
+            document.getElementById('ded-others-desc').value = '';
+            calculatePayroll();
+        };
+
+        window.savePayrollEntry = async function() {
+            if (!canEdit()) {
+                showToast('Read-only role cannot save payroll entries.', 'warn');
+                return;
+            }
+            if (!currentSelectedDriver) {
+                showToast('Please select a driver from Master Data first.', 'warn');
+                return;
+            }
+
+            const gridLines = [];
+            for (let i = 1; i <= 7; i++) {
+                const projName = document.getElementById(`grid-proj-${i}`).value;
+                const km = parseFloat(document.getElementById(`grid-km-${i}`).value) || 0;
+                const rMult = parseFloat(document.getElementById(`grid-rate-${i}`).value) || 0;
+                const incPay = parsePHP(document.getElementById(`grid-incpay-${i}`).textContent);
+                const prorated = parsePHP(document.getElementById(`grid-prorated-${i}`).textContent);
+                const totalProj = parsePHP(document.getElementById(`grid-totalproj-${i}`).textContent);
+                if (projName || km > 0) {
+                    gridLines.push({
+                        lineNo: i,
+                        projectName: projName || 'Unassigned',
+                        km,
+                        rateMultiplier: rMult,
+                        incentivePay: incPay,
+                        proratedPay: prorated,
+                        totalAmount: totalProj
+                    });
+                }
+            }
+
+            const grossPay = parsePHP(document.getElementById('txt-bar-gross').textContent);
+            const totalDed = parsePHP(document.getElementById('txt-bar-ded').textContent);
+            const netPay = parsePHP(document.getElementById('txt-bar-net').textContent);
+
+            const prevEntries = activePayrollEntries.filter(e => e.driver.id === currentSelectedDriver.id);
+            const entry = {
+                id: 'entry_' + currentSelectedDriver.id,
+                driver: { ...currentSelectedDriver },
+                basicPayTotal: parsePHP(document.getElementById('txt-basic-pay-total').textContent),
+                lines: gridLines,
+                deductions: {
+                    sss: parseFloat(document.getElementById('ded-sss').value) || 0,
+                    philhealth: parseFloat(document.getElementById('ded-philhealth').value) || 0,
+                    pagibig: parseFloat(document.getElementById('ded-pagibig').value) || 0,
+                    mutual: parseFloat(document.getElementById('ded-mutual').value) || 0,
+                    grocery: parseFloat(document.getElementById('ded-grocery').value) || 0,
+                    ca: parseFloat(document.getElementById('ded-ca').value) || 0,
+                    others: parseFloat(document.getElementById('ded-others').value) || 0,
+                    othersDesc: document.getElementById('ded-others-desc').value || '',
+                    totalDeductions: totalDed
+                },
+                grossPay,
+                netPay,
+                updatedBy: memberProfile.name,
+                updatedAt: new Date().toISOString()
+            };
+
+            activePayrollEntries = activePayrollEntries.filter(e => e.driver.id !== currentSelectedDriver.id);
+            activePayrollEntries.push(entry);
+            persistLocalState();
+
+            if (isOnlineSynced && currentUser) {
+                try {
+                    for (const old of prevEntries) {
+                        if (old.id !== entry.id) await deleteDoc(docRef('activeEntries', old.id));
+                    }
+                    await setDoc(docRef('activeEntries', entry.id), entry);
+                } catch (err) {
+                    console.warn('Sync error:', err);
+                }
+            }
+
+            await appendAuditLog(
+                'Saved Payroll Entry',
+                `${currentSelectedDriver.lastName}, ${currentSelectedDriver.firstName} (${currentSelectedDriver.dtNo}) — Net ${formatPHP(netPay)}`
+            );
+            showToast(`Saved payroll entry for ${currentSelectedDriver.lastName}, ${currentSelectedDriver.firstName}`, 'success');
+            await resetPayrollForm();
+            renderNav2Summary();
+            switchTab('nav2');
+        };
+
+        /* ==========================================================================
+           NAV 2: SUMMARY & REPORTS
+           ========================================================================== */
+        function renderNav2Summary() {
+            const dateFrom = document.getElementById('report-date-from').value;
+            const dateTo = document.getElementById('report-date-to').value;
+            document.getElementById('print-cutoff-period').textContent = `${dateFrom} to ${dateTo}`;
+            document.getElementById('print-location-area').textContent = document.getElementById('report-location').value;
+            document.getElementById('print-date-created').textContent = document.getElementById('report-date-created').value;
+
+            const sortedEntries = [...activePayrollEntries].sort((a, b) =>
+                a.driver.lastName.localeCompare(b.driver.lastName)
+            );
+
+            const tbodyDrivers = document.getElementById('tbl-driver-summary-body');
+            const tfootDrivers = document.getElementById('tbl-driver-summary-foot');
+            tbodyDrivers.innerHTML = '';
+
+            let sumGross = 0, sumMandatory = 0, sumCA = 0, sumGrocery = 0, sumMutual = 0, sumOthersDed = 0, sumTotalDed = 0, sumNet = 0;
+
+            if (!sortedEntries.length) {
+                tbodyDrivers.innerHTML = `<tr><td colspan="11" class="p-4 text-center text-slate-400 italic">No active payroll entries yet. Add entries in Nav 1.</td></tr>`;
+                tfootDrivers.innerHTML = '';
+            } else {
+                sortedEntries.forEach(entry => {
+                    const d = entry.driver;
+                    const ded = entry.deductions;
+                    const mandatory = ded.sss + ded.philhealth + ded.pagibig;
+                    sumGross += entry.grossPay;
+                    sumMandatory += mandatory;
+                    sumCA += ded.ca;
+                    sumGrocery += ded.grocery;
+                    sumMutual += ded.mutual;
+                    sumOthersDed += ded.others;
+                    sumTotalDed += ded.totalDeductions;
+                    sumNet += entry.netPay;
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
+                    tr.innerHTML = `
+                        <td class="p-2 font-bold text-slate-900">${escapeHtml(d.lastName)}, ${escapeHtml(d.firstName)} <span class="block text-[10px] font-normal text-slate-400">by ${escapeHtml(entry.updatedBy || 'Team')}</span></td>
+                        <td class="p-2 text-slate-600">${escapeHtml(d.dtNo)}</td>
+                        <td class="p-2 text-right font-semibold text-emerald-700">${formatPHP(entry.grossPay)}</td>
+                        <td class="p-2 text-center text-slate-600">${formatPHP(mandatory)}</td>
+                        <td class="p-2 text-center text-slate-600">${formatPHP(ded.ca)}</td>
+                        <td class="p-2 text-center text-slate-600">${formatPHP(ded.grocery)}</td>
+                        <td class="p-2 text-center text-slate-600">${formatPHP(ded.mutual)}</td>
+                        <td class="p-2 text-center text-slate-600">${formatPHP(ded.others)}</td>
+                        <td class="p-2 text-right font-semibold text-red-700">${formatPHP(ded.totalDeductions)}</td>
+                        <td class="p-2 text-right font-black text-slate-900">${formatPHP(entry.netPay)}</td>
+                        <td class="p-2 text-center no-print">
+                            ${canEdit() ? `<button onclick="deleteActiveEntry('${entry.id}')" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash"></i></button>` : '<span class="text-slate-300">--</span>'}
+                        </td>
+                    `;
+                    tbodyDrivers.appendChild(tr);
+                });
+
+                tfootDrivers.innerHTML = `
+                    <tr class="bg-slate-100 text-slate-900">
+                        <td class="p-2.5" colspan="2">TOTALS (${sortedEntries.length} Drivers):</td>
+                        <td class="p-2.5 text-right text-emerald-800 font-extrabold">${formatPHP(sumGross)}</td>
+                        <td class="p-2.5 text-center">${formatPHP(sumMandatory)}</td>
+                        <td class="p-2.5 text-center">${formatPHP(sumCA)}</td>
+                        <td class="p-2.5 text-center">${formatPHP(sumGrocery)}</td>
+                        <td class="p-2.5 text-center">${formatPHP(sumMutual)}</td>
+                        <td class="p-2.5 text-center">${formatPHP(sumOthersDed)}</td>
+                        <td class="p-2.5 text-right text-red-800 font-extrabold">${formatPHP(sumTotalDed)}</td>
+                        <td class="p-2.5 text-right text-amber-900 font-extrabold text-sm">${formatPHP(sumNet)}</td>
+                        <td class="no-print"></td>
+                    </tr>
+                `;
+            }
+
+            const projectAggMap = {};
+            activePayrollEntries.forEach(entry => {
+                entry.lines.forEach(line => {
+                    const projName = line.projectName;
+                    if (!projName || projName === 'Unassigned') return;
+                    if (!projectAggMap[projName]) {
+                        const projMaster = projectsList.find(p => p.name === projName);
+                        projectAggMap[projName] = {
+                            projectName: projName,
+                            contractId: projMaster ? projMaster.contractId : 'No Contract I.D',
+                            totalAmount: 0
+                        };
+                    }
+                    projectAggMap[projName].totalAmount += line.totalAmount;
+                });
+            });
+
+            const tbodyProjects = document.getElementById('tbl-project-summary-body');
+            tbodyProjects.innerHTML = '';
+            let totalProjectChargesSum = 0;
+            const aggList = Object.values(projectAggMap);
+
+            if (!aggList.length) {
+                tbodyProjects.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-400 italic">No project allocations encoded in the active batch.</td></tr>`;
+            } else {
+                aggList.forEach(item => {
+                    totalProjectChargesSum += item.totalAmount;
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
+                    tr.innerHTML = `
+                        <td class="p-2.5 font-bold text-slate-800">${escapeHtml(item.projectName)}</td>
+                        <td class="p-2.5 text-slate-600">${escapeHtml(item.contractId)}</td>
+                        <td class="p-2.5 text-right font-bold text-slate-900">${formatPHP(item.totalAmount)}</td>
+                    `;
+                    tbodyProjects.appendChild(tr);
+                });
+            }
+
+            document.getElementById('txt-project-overall-total').textContent = formatPHP(totalProjectChargesSum);
+
+            const badge = document.getElementById('badge-match-status');
+            const diff = Math.abs(sumGross - totalProjectChargesSum);
+            if (activePayrollEntries.length > 0 && diff < 0.1) {
+                badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                badge.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> Totals MATCH with Gross Pay (${formatPHP(sumGross)})`;
+            } else if (activePayrollEntries.length > 0) {
+                badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300';
+                badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Variance Detected (Gross: ${formatPHP(sumGross)} | Proj: ${formatPHP(totalProjectChargesSum)})`;
+            } else {
+                badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700';
+                badge.innerHTML = 'No Active Entries';
+            }
+        }
+
+        window.deleteActiveEntry = async function(entryId) {
+            if (!canEdit()) return;
+            const ok = await askConfirm('Delete this driver entry from the active report batch?');
+            if (!ok) return;
+            const target = activePayrollEntries.find(e => e.id === entryId);
+            activePayrollEntries = activePayrollEntries.filter(e => e.id !== entryId);
+            persistLocalState();
+            if (isOnlineSynced && currentUser) {
+                try { await deleteDoc(docRef('activeEntries', entryId)); } catch (_) {}
+            }
+            if (target) {
+                await appendAuditLog('Deleted Active Entry', `${target.driver.lastName}, ${target.driver.firstName}`);
+            }
+            renderNav2Summary();
+            showToast('Entry removed from active batch.', 'info');
+        };
+
+        window.postBatchToHistory = async function() {
+            if (!canApproveBatch()) {
+                showToast('Only Admin / Approver can lock and post batches to History.', 'warn');
+                return;
+            }
+            if (!activePayrollEntries.length) {
+                showToast('No active payroll entries to post.', 'warn');
+                return;
+            }
+            const ok = await askConfirm('Lock and archive this Payroll Batch into History? Records become read-only.');
+            if (!ok) return;
+
+            const batchRecord = {
+                batchId: 'BATCH-' + Date.now(),
+                createdDate: document.getElementById('report-date-created').value,
+                cutoffFrom: document.getElementById('report-date-from').value,
+                cutoffTo: document.getElementById('report-date-to').value,
+                location: document.getElementById('report-location').value,
+                approvedBy: memberProfile.name,
+                entries: [...activePayrollEntries],
+                totalDrivers: activePayrollEntries.length,
+                totalGross: activePayrollEntries.reduce((sum, e) => sum + e.grossPay, 0),
+                totalNet: activePayrollEntries.reduce((sum, e) => sum + e.netPay, 0)
+            };
+
+            const oldEntries = [...activePayrollEntries];
+            payrollHistory.unshift(batchRecord);
+            activePayrollEntries = [];
+            persistLocalState();
+
+            if (isOnlineSynced && currentUser) {
+                try {
+                    await setDoc(docRef('historyBatches', batchRecord.batchId), batchRecord);
+                    for (const e of oldEntries) {
+                        await deleteDoc(docRef('activeEntries', e.id));
+                    }
+                } catch (err) {
+                    console.warn('History sync error:', err);
+                }
+            }
+
+            await appendAuditLog('Posted Payroll Batch', `${batchRecord.batchId} (${batchRecord.totalDrivers} drivers, Net ${formatPHP(batchRecord.totalNet)})`);
+            showToast('Payroll batch locked and archived!', 'success');
+            renderNav2Summary();
+            renderHistoryTab();
+            switchTab('nav4');
+        };
+
+        /* ==========================================================================
+           NAV 3: MASTER DATA
+           ========================================================================== */
+        function renderMasterDriversTable() {
+            const tbody = document.getElementById('tbl-drivers-master');
+            tbody.innerHTML = '';
+            driversList.forEach(d => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="p-2.5 font-medium text-slate-800">${escapeHtml(d.firstName)}</td>
+                    <td class="p-2.5 font-bold text-slate-900">${escapeHtml(d.lastName)}</td>
+                    <td class="p-2.5 text-slate-600">${escapeHtml(d.dtNo)}</td>
+                    <td class="p-2.5 text-right font-semibold text-brand-700">${formatPHP(d.rate)}</td>
+                    <td class="p-2.5 text-center space-x-1">
+                        <button onclick="editDriverModal('${d.id}')" class="text-brand-600 hover:text-brand-800 p-1"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteDriverMaster('${d.id}')" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        window.openDriverModal = function() {
+            if (!canEdit()) return showToast('Read-only role cannot add drivers.', 'warn');
+            document.getElementById('modal-driver-title').textContent = 'Add New Driver';
+            document.getElementById('modal-driver-id').value = '';
+            document.getElementById('form-driver').reset();
+            const modal = document.getElementById('modal-driver');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeDriverModal = function() {
+            const modal = document.getElementById('modal-driver');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.editDriverModal = function(id) {
+            if (!canEdit()) return showToast('Read-only role cannot edit drivers.', 'warn');
+            const d = driversList.find(x => x.id === id);
+            if (!d) return;
+            document.getElementById('modal-driver-title').textContent = 'Edit Driver Details';
+            document.getElementById('modal-driver-id').value = d.id;
+            document.getElementById('m-driver-firstname').value = d.firstName;
+            document.getElementById('m-driver-lastname').value = d.lastName;
+            document.getElementById('m-driver-dtno').value = d.dtNo;
+            document.getElementById('m-driver-rate').value = d.rate;
+            const modal = document.getElementById('modal-driver');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.handleSaveDriver = async function(e) {
+            e.preventDefault();
+            if (!canEdit()) return;
+            const id = document.getElementById('modal-driver-id').value;
+            const firstName = document.getElementById('m-driver-firstname').value.trim();
+            const lastName = document.getElementById('m-driver-lastname').value.trim();
+            const dtNo = document.getElementById('m-driver-dtno').value.trim();
+            const rate = parseFloat(document.getElementById('m-driver-rate').value) || 0;
+
+            const record = { id: id || ('drv_' + Date.now()), firstName, lastName, dtNo, rate };
+            if (id) {
+                driversList = driversList.map(x => x.id === id ? record : x);
+            } else {
+                driversList.push(record);
+            }
+            persistLocalState();
+            if (isOnlineSynced && currentUser) {
+                try { await setDoc(docRef('drivers', record.id), record); } catch (_) {}
+            }
+            await appendAuditLog(id ? 'Updated Driver' : 'Added Driver', `${lastName}, ${firstName} (${dtNo})`);
+            renderMasterDriversTable();
+            closeDriverModal();
+            showToast('Driver saved.', 'success');
+        };
+
+        window.deleteDriverMaster = async function(id) {
+            if (!canEdit()) return showToast('Read-only role cannot delete drivers.', 'warn');
+            const ok = await askConfirm('Delete this driver from Master Data?');
+            if (!ok) return;
+            const target = driversList.find(x => x.id === id);
+            driversList = driversList.filter(x => x.id !== id);
+            persistLocalState();
+            if (isOnlineSynced && currentUser) {
+                try { await deleteDoc(docRef('drivers', id)); } catch (_) {}
+            }
+            if (target) await appendAuditLog('Deleted Driver', `${target.lastName}, ${target.firstName}`);
+            renderMasterDriversTable();
+            showToast('Driver removed.', 'info');
+        };
+
+        window.toggleProjectTypeInput = function() {
+            const type = document.getElementById('proj-type-select').value;
+            const contractInput = document.getElementById('proj-contract-input');
+            const lblCode = document.getElementById('lbl-proj-code');
+            if (type === 'Others') {
+                lblCode.textContent = 'Category / Name';
+                contractInput.value = 'No Contract I.D';
+                contractInput.readOnly = true;
+                contractInput.classList.add('bg-slate-100');
+            } else {
+                lblCode.textContent = 'Project Code Name';
+                contractInput.value = '';
+                contractInput.readOnly = false;
+                contractInput.classList.remove('bg-slate-100');
+            }
+        };
+
+        window.handleSaveProjectCode = async function(e) {
+            e.preventDefault();
+            if (!canEdit()) return showToast('Read-only role cannot add project codes.', 'warn');
+            const type = document.getElementById('proj-type-select').value;
+            const name = document.getElementById('proj-code-input').value.trim();
+            const contractId = type === 'Others' ? 'No Contract I.D' : (document.getElementById('proj-contract-input').value.trim() || 'No Contract I.D');
+            const record = { id: 'prj_' + Date.now(), type, name, contractId };
+
+            projectsList.push(record);
+            persistLocalState();
+            if (isOnlineSynced && currentUser) {
+                try { await setDoc(docRef('projects', record.id), record); } catch (_) {}
+            }
+            await appendAuditLog('Added Project/Category', `${name} (${type})`);
+            renderMasterProjectsTables();
+            populateProjectSelectDropdowns();
+            document.getElementById('form-add-project').reset();
+            toggleProjectTypeInput();
+            showToast('Project record added.', 'success');
+        };
+
+        function renderMasterProjectsTables() {
+            const tbodyProj = document.getElementById('tbl-proj-codes-list');
+            const tbodyOthers = document.getElementById('tbl-others-list');
+            tbodyProj.innerHTML = '';
+            tbodyOthers.innerHTML = '';
+
+            projectsList.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                if (p.type === 'Project Code') {
+                    tr.innerHTML = `
+                        <td class="p-2 font-bold text-slate-800">${escapeHtml(p.name)}</td>
+                        <td class="p-2 text-slate-600">${escapeHtml(p.contractId)}</td>
+                        <td class="p-2 text-center"><button onclick="deleteProjectMaster('${p.id}')" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash"></i></button></td>
+                    `;
+                    tbodyProj.appendChild(tr);
+                } else {
+                    tr.innerHTML = `
+                        <td class="p-2 font-bold text-slate-800">${escapeHtml(p.name)}</td>
+                        <td class="p-2 text-slate-500 italic">${escapeHtml(p.contractId)}</td>
+                        <td class="p-2 text-center"><button onclick="deleteProjectMaster('${p.id}')" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash"></i></button></td>
+                    `;
+                    tbodyOthers.appendChild(tr);
+                }
+            });
+        }
+
+        window.deleteProjectMaster = async function(id) {
+            if (!canEdit()) return showToast('Read-only role cannot delete project codes.', 'warn');
+            const ok = await askConfirm('Delete this project/category record?');
+            if (!ok) return;
+            const target = projectsList.find(p => p.id === id);
+            projectsList = projectsList.filter(p => p.id !== id);
+            persistLocalState();
+            if (isOnlineSynced && currentUser) {
+                try { await deleteDoc(docRef('projects', id)); } catch (_) {}
+            }
+            if (target) await appendAuditLog('Deleted Project/Category', target.name);
+            renderMasterProjectsTables();
+            populateProjectSelectDropdowns();
+            showToast('Record removed.', 'info');
+        };
+
+        /* ==========================================================================
+           NAV 4: PAYROLL HISTORY ARCHIVE
+           ========================================================================== */
+        function renderHistoryTab() {
+            const listContainer = document.getElementById('history-batch-list');
+            listContainer.innerHTML = '';
+
+            if (!payrollHistory.length) {
+                listContainer.innerHTML = `<div class="text-xs text-slate-400 italic p-3">No archived payroll batches yet.</div>`;
+                document.getElementById('history-batch-detail').innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-folder-open text-4xl mb-2"></i>
+                        <p class="text-sm">Select a payroll batch from the left list to view locked report details.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            payrollHistory.forEach(batch => {
+                const isSelected = batch.batchId === selectedHistoryBatchId;
+                const card = document.createElement('div');
+                card.className = `p-3 bg-white border rounded-lg cursor-pointer transition shadow-sm ${isSelected ? 'border-brand-600 ring-1 ring-brand-600' : 'border-slate-200 hover:border-brand-500'}`;
+                card.onclick = () => viewHistoryBatchDetail(batch.batchId);
+                card.innerHTML = `
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-xs text-brand-800">${escapeHtml(batch.batchId)}</span>
+                        <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-medium">${escapeHtml(batch.createdDate || '')}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-600">Cut-off: ${escapeHtml(batch.cutoffFrom || '')} to ${escapeHtml(batch.cutoffTo || '')}</div>
+                    <div class="text-[11px] text-slate-600">Drivers: <strong>${batch.totalDrivers}</strong> | Total Net: <strong class="text-emerald-700">${formatPHP(batch.totalNet)}</strong></div>
+                `;
+                listContainer.appendChild(card);
+            });
+
+            const activeId = selectedHistoryBatchId && payrollHistory.some(b => b.batchId === selectedHistoryBatchId)
+                ? selectedHistoryBatchId
+                : payrollHistory[0].batchId;
+            viewHistoryBatchDetail(activeId);
+        }
+
+        function viewHistoryBatchDetail(batchId) {
+            selectedHistoryBatchId = batchId;
+            const batch = payrollHistory.find(b => b.batchId === batchId);
+            if (!batch) return;
+
+            const detailContainer = document.getElementById('history-batch-detail');
+            const driverRows = (batch.entries || []).map(e => `
+                <tr class="border-b text-xs">
+                    <td class="p-2 font-bold">${escapeHtml(e.driver.lastName)}, ${escapeHtml(e.driver.firstName)}</td>
+                    <td class="p-2">${escapeHtml(e.driver.dtNo)}</td>
+                    <td class="p-2 text-right font-semibold text-emerald-700">${formatPHP(e.grossPay)}</td>
+                    <td class="p-2 text-right font-semibold text-red-700">${formatPHP(e.deductions ? e.deductions.totalDeductions : 0)}</td>
+                    <td class="p-2 text-right font-black text-slate-900">${formatPHP(e.netPay)}</td>
+                </tr>
+            `).join('');
+
+            detailContainer.innerHTML = `
+                <div class="bg-white p-4 rounded-lg border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap justify-between items-start gap-2 border-b pb-3">
+                        <div>
+                            <span class="inline-block px-2 py-0.5 bg-brand-100 text-brand-800 font-bold rounded text-[10px] mb-1">ARCHIVED RECORD • LOCKED</span>
+                            <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(batch.batchId)}</h3>
+                            <p class="text-xs text-slate-500">Cut-off: ${escapeHtml(batch.cutoffFrom || '')} to ${escapeHtml(batch.cutoffTo || '')} | Location: ${escapeHtml(batch.location || '')}</p>
+                            <p class="text-[11px] text-slate-400">Approved by: ${escapeHtml(batch.approvedBy || 'Admin')}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-500 block">Created Date</span>
+                            <span class="font-bold text-xs text-slate-800">${escapeHtml(batch.createdDate || '')}</span>
+                        </div>
+                    </div>
+                    <h4 class="text-xs font-bold text-slate-700 uppercase">Archived Driver Payroll Entries</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-[11px] text-slate-700 border-b">
+                                    <th class="p-2">Driver Name</th>
+                                    <th class="p-2">DT No.</th>
+                                    <th class="p-2 text-right">Gross Pay</th>
+                                    <th class="p-2 text-right">Deductions</th>
+                                    <th class="p-2 text-right">Net Pay</th>
+                                </tr>
+                            </thead>
+                            <tbody>${driverRows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ==========================================================================
+           UTILITIES
+           ========================================================================== */
+        function formatPHP(amount) {
+            return '₱ ' + (amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function parsePHP(formattedString) {
+            if (!formattedString) return 0;
+            return parseFloat(String(formattedString).replace(/[^0-9.-]+/g, '')) || 0;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function formatTimeShort(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            return isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        window.addEventListener('beforeunload', () => {
+            if (currentSelectedDriver) {
+                releaseDriverLock(currentSelectedDriver.id);
+            }
+        });
+
+        // Boot
+        applyRolePermissions();
+        applyReportMetaToInputs();
+        buildIncentivesGridRows();
+        renderMasterDriversTable();
+        renderMasterProjectsTables();
+        renderNav2Summary();
+        renderHistoryTab();
+        renderAuditLog();
+        renderPresencePills();
+
+        const savedConfig = getSavedFirebaseConfig();
+        if (savedConfig) {
+            connectFirebase(savedConfig);
+        }
+    </script>
+</body>
+</html>
